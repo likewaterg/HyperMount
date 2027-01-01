@@ -457,6 +457,7 @@ bool sm_dlc_backport_prepare_title(const char *title_id) {
   if (!title_id || title_id[0] == '\0' ||
       strlen(title_id) >= DLC_MAX_TITLE_ID)
     return false;
+  if (path_exists("/data/hypermount/dlc_backport.disabled")) return true;
   // PS4 add-ons are mounted by the system itself; dlc_emu is PS5-only.
   if (strncmp(title_id, "PPSA", 4) != 0)
     return true;
