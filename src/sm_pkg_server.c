@@ -657,6 +657,7 @@ static void *worker(void *opaque) {
     sm_pkg_http_request_t parsed;
     bool keep_alive = false;
     if (parse_request(request, &parsed)) {
+      log_debug("  [PKG] HTTP %s %s range='%s' keep_alive=%d", parsed.get ? "GET" : "HEAD", parsed.target, parsed.has_range ? parsed.range : "", (int)parsed.keep_alive);
       char endpoint[80];
       snprintf(endpoint, sizeof(endpoint), "/%s/ws", server->attempt);
       if (server->browser && parsed.get && !strcmp(parsed.target, endpoint)) {
@@ -715,7 +716,10 @@ static void *listener(void *opaque) {
       break;
     }
     if (!ready) continue;
-    if (!(incoming.revents & POLLIN)) break;
+    if (!(incoming.revents & POLLIN)) {
+      log_debug("  [PKG] listener: revents=0x%x, exiting", (unsigned)incoming.revents);
+      break;
+    }
     struct sockaddr_in address;
     socklen_t address_size = sizeof(address);
     int fd = accept(server->listen_fd, (struct sockaddr *)&address,
