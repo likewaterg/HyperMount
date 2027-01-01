@@ -5437,6 +5437,9 @@ static void *package_install_thread(void *opaque) {
                 submission.info.platform, info.content_id, (unsigned)info.pkg_kind);
       if (!status && !submission.info.content_id[0]) status = EPROTO;
       if (!status && strcmp(submission.info.content_id, info.content_id)) status = EPROTO;
+      if (!status && submission.info.type == 3 &&
+          info.pkg_kind == PKG_KIND_DLC)
+        submission.info.type = SM_PKG_NATIVE_ADDCONT;
       if (!status && (submission.info.type < SM_PKG_NATIVE_BASE ||
                       submission.info.type > SM_PKG_NATIVE_PATCH)) status = EPROTO;
       if (!status)
