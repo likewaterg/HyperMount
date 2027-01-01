@@ -602,6 +602,11 @@ int main(void) {
 
   sceUserServiceInitialize(0);
   sceAppInstUtilInitialize();
+  {
+    extern int sceAppInstUtilCancelInstall(const char *);
+    int cancel_rc = sceAppInstUtilCancelInstall("UP4162-PPSA25286_00-DLCA000000000000");
+    printf("[DLC-CANCEL] stale DLC task cancel rc=0x%08x\n", (unsigned)cancel_rc);
+  }
   kernel_set_ucred_authid(-1, AUTHID_BASE);
   install_signal_handlers();
 
