@@ -5432,6 +5432,9 @@ static void *package_install_thread(void *opaque) {
       native_result = submission.result;
       if (native_result) status = EIO;
       submission.info.content_id[sizeof(submission.info.content_id) - 1] = 0;
+      log_debug("  [PKG] submit info: job=%llu reply_content_id='%s' reply_type=%d reply_platform=%d expected_content_id='%s' expected_kind=%u",
+                (unsigned long long)id, submission.info.content_id, submission.info.type,
+                submission.info.platform, info.content_id, (unsigned)info.pkg_kind);
       if (!status && !submission.info.content_id[0]) status = EPROTO;
       if (!status && strcmp(submission.info.content_id, info.content_id)) status = EPROTO;
       if (!status && (submission.info.type < SM_PKG_NATIVE_BASE ||
