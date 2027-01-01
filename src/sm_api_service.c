@@ -5465,6 +5465,11 @@ static void *package_install_thread(void *opaque) {
           ? sceAppInstUtilGetPatchInstallStatus(submission.info.content_id, &native_status)
           : sceAppInstUtilGetInstallStatus(submission.info.content_id, &native_status);
       native_status.status[sizeof(native_status.status) - 1] = 0;
+      log_debug("  [PKG] poll: job=%llu type=%d status='%s' dl=%llu total=%llu err=0x%08x etype='%.8s'",
+                (unsigned long long)id, submission.info.type, native_status.status,
+                (unsigned long long)native_status.downloaded,
+                (unsigned long long)native_status.total,
+                (unsigned)native_status.error.code, native_status.error.type);
       if (native_result || native_status.error.code || !strcmp(native_status.status, "error")) { status = EIO; break; }
       if (!native_status.status[0]) { status = EPROTO; break; }
       int installed = 0;

@@ -10,6 +10,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <strings.h>
+#include <ifaddrs.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 
@@ -843,7 +844,7 @@ static int start_server(sm_pkg_server_t **out, const char *pkg_path, uint64_t si
   }
   memset(&address, 0, sizeof(address));
   address.sin_family = AF_INET;
-  address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  address.sin_addr.s_addr = htonl(INADDR_ANY);
   bool valid_bind = !bind_address || inet_pton(AF_INET, bind_address, &address.sin_addr) == 1;
   address.sin_port = 0;
   int flags = fcntl(server->listen_fd, F_GETFL, 0);
@@ -862,8 +863,27 @@ static int start_server(sm_pkg_server_t **out, const char *pkg_path, uint64_t si
   }
   server->port = ntohs(address.sin_port);
   struct in_addr host = address.sin_addr;
-  if (host.s_addr == htonl(INADDR_ANY)) host.s_addr = htonl(INADDR_LOOPBACK);
+  if (host.s_addr == htonl(INADDR_ANY)) {
+    host.s_addr = htonl(INADDR_LOOPBACK);
+    struct ifaddrs *ifaddr = NULL;
+    if (getifaddrs(&ifaddr) == 0) {
+      for (const struct ifaddrs *ifa = ifaddr; ifa; ifa = ifa->ifa_next) {
+        if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET ||
+            strncmp(ifa->ifa_name, "lo", 2) == 0)
+          continue;
+        const struct sockaddr_in *in = (const struct sockaddr_in *)ifa->ifa_addr;
+        char candidate[INET_ADDRSTRLEN];
+        if (inet_ntop(AF_INET, &in->sin_addr, candidate, sizeof(candidate)) &&
+            strncmp(candidate, "0.", 2) != 0) {
+          host = in->sin_addr;
+          break;
+        }
+      }
+      freeifaddrs(ifaddr);
+    }
+  }
   (void)inet_ntop(AF_INET, &host, server->host, sizeof(server->host));
+  log_debug("  [PKG] http server bound port=%u host=%s", (unsigned)server->port, server->host);
   server->running = true;
   server->last_request_us = monotonic_time_us();
   int thread_result = pthread_create(&server->listener, NULL, listener, server);
