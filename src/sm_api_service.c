@@ -5379,9 +5379,9 @@ static void *package_install_thread(void *opaque) {
       pthread_mutex_unlock(&g_storage_job.mutex);
       if (ctx.stream && !ctx.server)
         status = sm_pkg_server_start_reader(&ctx.server, source, size, sm_pkg_stream_read, ctx.stream, token, &port);
-      // Updates share the base's ID. A managed HTTP source lets cancellation
-      // interrupt their reads without CancelInstall removing the base title.
-      else if (!ctx.server && (sm_smb_path(resolved) || info.pkg_kind != PKG_KIND_BASE))
+      // AppInstUtil accepts local files directly for bases, patches and DLC.
+      // Only SMB sources need an HTTP server for delivery.
+      else if (!ctx.server && sm_smb_path(resolved))
         status = sm_pkg_server_start(&ctx.server,resolved,token,&port);
       if (!ctx.stream) ctx.expected = &info;
     }
